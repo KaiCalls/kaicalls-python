@@ -80,6 +80,18 @@ class PhoneToolsTests(unittest.TestCase):
         self.assertIn("2026-12-23T13:00:00Z", text)
         self.assertEqual(len(session.requests), 1)
 
+    def test_second_question_for_the_same_saved_call_is_not_reported_as_saved(self):
+        body = {
+            "id": None,
+            "status": "scheduled",
+            "scheduled_for": "2026-12-23T13:00:00Z",
+            "already_scheduled": True,
+        }
+        client, _ = _client(FakeResponse(body, 202))
+        text = PhoneTools("agent-1", client=client).call_business(**ARGS)
+        self.assertIn("This question was not added", text)
+        self.assertIn("2026-12-23T13:00:00Z", text)
+
     def test_refusal_is_text_but_a_bad_key_raises(self):
         refused = {"error": {"code": "blocked", "message": "This number asked not to be called."}}
         client, _ = _client(FakeResponse(refused, 409))

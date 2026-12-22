@@ -18,4 +18,4 @@ from .client import KaiCalls, KaiCallsError, KaiObject, signup
 from .a2a import handle_a2a_request
 
 __all__ = ["KaiCalls", "KaiCallsError", "KaiObject", "signup", "handle_a2a_request"]
-__version__ = "0.5.0"
+__version__ = "0.5.1"
