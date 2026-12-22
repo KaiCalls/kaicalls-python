@@ -79,6 +79,12 @@ class PhoneTools:
                 "The call was placed but has no id to check. Do not call this business "
                 "again. Its result is in the KaiCalls dashboard."
             )
+        if call.already_scheduled:
+            return (
+                "This question was not added. The business is outside calling hours, and an "
+                f"earlier call to it is already saved for {call.scheduled_for}. Ask this "
+                "question again after that call."
+            )
         if not call.id:
             return (
                 f"The business is outside calling hours. The call is saved and goes out at "
