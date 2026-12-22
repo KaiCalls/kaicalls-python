@@ -1,0 +1,38 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "langchain-kaicalls"
+version = "0.1.0"
+description = "Give your LangChain agent a phone. Kai calls a business, asks your question and returns the answer."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "KaiCalls", email = "support@kaicalls.com" }]
+keywords = ["langchain", "langgraph", "kaicalls", "phone", "phone-calls", "telephony", "voice", "agent-tools", "toolkit", "ai-agents"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Communications :: Telephony",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = ["kaicalls[langchain]>=0.5.0", "langchain-core>=1.0", "pydantic>=2"]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "langchain-tests>=1.0"]
+
+[project.urls]
+Homepage = "https://www.kaicalls.com"
+Documentation = "https://github.com/KaiCalls/kaicalls-python/tree/main/langchain-kaicalls#readme"
+Repository = "https://github.com/KaiCalls/kaicalls-python"
+Issues = "https://github.com/KaiCalls/kaicalls-python/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["langchain_kaicalls"]
