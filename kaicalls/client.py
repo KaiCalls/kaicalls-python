@@ -15,7 +15,7 @@ import requests
 DEFAULT_BASE_URL = "https://www.kaicalls.com"
 DEFAULT_TIMEOUT = 30.0
 
-_ACTIVE_CALL_STATUSES = {"queued", "ringing", "in-progress", "in_progress", "started"}
+_ACTIVE_CALL_STATUSES = {"queued", "ringing", "in-progress", "in_progress", "started", "forwarding"}
 
 
 class KaiCallsError(Exception):
@@ -132,8 +132,13 @@ class _Calls:
         lead_id: Optional[str] = None,
         webhook_url: Optional[str] = None,
         max_duration: Optional[int] = None,
+        idempotency_key: Optional[str] = None,
     ) -> KaiObject:
-        """Start an outbound call. Requires calls:write."""
+        """Start an outbound call. Requires calls:write.
+
+        Send the same ``idempotency_key`` again after a timeout and Kai returns
+        the first call instead of dialing twice.
+        """
         return self._http.request(
             "POST",
             "/api/v1/calls",
@@ -149,6 +154,7 @@ class _Calls:
                     "max_duration": max_duration,
                 }
             ),
+            headers={"Idempotency-Key": idempotency_key} if idempotency_key else None,
         )
 
     def get(self, call_id: str) -> KaiObject:
@@ -170,17 +176,36 @@ class _Calls:
 
     def wait(
         self,
-        call_id: str,
+        call_id: Optional[str],
         interval: float = 3.0,
         timeout: float = 600.0,
+        result_timeout: float = 30.0,
     ) -> KaiObject:
-        """Poll a call until it leaves an active status, or raise on timeout."""
+        """Poll a call until it leaves an active status, or raise on timeout.
+
+        The summary and duration arrive a few seconds after the call ends, so
+        this keeps polling for up to ``result_timeout`` seconds to return them.
+        A call that never connected may still have neither.
+        """
+        if not call_id:
+            raise KaiCallsError(
+                0,
+                "call_not_placed",
+                "This call has no id yet, so there is nothing to wait for. "
+                'If its status is "scheduled", it goes out at scheduled_for.',
+                None,
+            )
         deadline = time.monotonic() + timeout
+        result_deadline: Optional[float] = None
         while True:
             call = self.get(call_id)
             if str(call.get("status")) not in _ACTIVE_CALL_STATUSES:
-                return call
-            if time.monotonic() >= deadline:
+                if result_deadline is None:
+                    result_deadline = min(deadline, time.monotonic() + result_timeout)
+                has_result = call.get("summary") is not None or call.get("duration") is not None
+                if has_result or time.monotonic() >= result_deadline:
+                    return call
+            elif time.monotonic() >= deadline:
                 raise KaiCallsError(
                     0,
                     "wait_timeout",
@@ -237,7 +262,7 @@ class _Agents:
         )
 
     def update(self, id: str, **fields: Any) -> KaiObject:
-        """Partial update — pass only the snake_case fields to change.
+        """Partial update. Pass only the snake_case fields to change.
 
         Supported fields include: name, inbound_prompt, outbound_prompt,
         sms_prompt, first_message, outbound_first_message, outbound_llm,
@@ -308,7 +333,7 @@ class _Leads:
         )
 
     def update(self, id: str, **fields: Any) -> KaiObject:
-        """Update a lead — pass only the fields to change. Requires leads:write."""
+        """Update a lead. Pass only the fields to change. Requires leads:write."""
         return self._http.request("PATCH", "/api/v1/leads", body=_compact({"id": id, **fields}))
 
     def audit(
@@ -806,6 +831,47 @@ class _Account:
         )
 
 
+class _AgentConnections:
+    """Bind an existing agent runtime and discover its complete governed API access."""
+
+    def __init__(self, http: _Http):
+        self._http = http
+
+    def connect(self, business_id: str, agent_id: str, external_agent_id: str,
+                webhook_url: str, idempotency_key: str, expected_revision: int = 0,
+                external_reply_timeout_seconds: Optional[int] = None,
+                a2a_enabled: bool = False, a2a_url: Optional[str] = None) -> KaiObject:
+        if a2a_url is not None and not a2a_enabled:
+            raise ValueError("a2a_url requires a2a_enabled=True")
+        # Return the one-time signing secret before any separate discovery request.
+        return self._http.request("POST", "/api/v1/agent-connections",
+            headers={"Idempotency-Key": idempotency_key}, body={
+                "business_id": business_id, "agent_id": agent_id,
+                "external_agent_id": external_agent_id, "webhook_url": webhook_url,
+                "expected_revision": expected_revision,
+                "external_reply_timeout_seconds": external_reply_timeout_seconds,
+                "a2a_enabled": a2a_enabled,
+                **({"a2a_url": a2a_url} if a2a_url is not None else {}),
+            })
+
+    def get(self, business_id: str) -> KaiObject:
+        return self._http.request("GET", "/api/v1/agent-connections",
+                                  query={"business_id": business_id})
+
+    def disconnect(self, business_id: str, expected_revision: int) -> KaiObject:
+        return self._http.request("DELETE", "/api/v1/agent-connections",
+            body={"business_id": business_id, "expected_revision": expected_revision})
+
+
+class _ApprovalRequests:
+    def __init__(self, http: _Http):
+        self._http = http
+
+    def create(self, request: Dict[str, Any]) -> KaiObject:
+        """Restricted approvals:write. Await signed evidence for the actual decision."""
+        return self._http.request("POST", "/api/v1/approval-requests", body=request)
+
+
 class KaiCalls:
     """KaiCalls API client.
 
@@ -824,7 +890,11 @@ class KaiCalls:
         session: Optional[requests.Session] = None,
     ):
         self._http = _Http(api_key, base_url=base_url, timeout=timeout, session=session)
+        from .a2a import A2AResource
+        self.a2a = A2AResource(self._http)
         self.calls = _Calls(self._http)
+        self.agent_connections = _AgentConnections(self._http)
+        self.approval_requests = _ApprovalRequests(self._http)
         self.recordings = _Recordings(self._http)
         self.agents = _Agents(self._http)
         self.leads = _Leads(self._http)
@@ -863,11 +933,31 @@ def signup(
     base_url: str = DEFAULT_BASE_URL,
     session: Optional[requests.Session] = None,
     timeout: float = DEFAULT_TIMEOUT,
+    *,
+    city: Optional[str] = None,
+    state: Optional[str] = None,
+    api_key_scopes: Optional[List[str]] = None,
+    activation_mode: Optional[str] = None,
+    otp_code: Optional[str] = None,
+    challenge_id: Optional[str] = None,
 ) -> KaiObject:
-    """Create a brand-new KaiCalls account (no API key required; 5/hour/IP).
+    """Create a brand-new KaiCalls account. No API key required. Two steps:
 
-    Returns the new account including ``api_key`` — store it securely.
+    1. Call with the account details. KaiCalls emails the owner a six-digit
+       code and this returns ``status="otp_sent"`` and a ``challenge_id``.
+       There is no key yet.
+    2. Call again with the same details plus ``otp_code`` and ``challenge_id``.
+       This returns the account with its ``api_key``, shown once. Store it
+       securely.
+
+    ``api_key_scopes`` sets what the key may do: omit it for a read-only key,
+    or include ``"calls:write"`` to place calls. ``activation_mode="payment"``
+    also returns a ``checkout_url`` for ``plan_id``; it does not accept
+    ``api_key_scopes``.
     """
+    if bool(otp_code) != bool(challenge_id):
+        # The API treats half a pair as a new signup and emails another code.
+        raise ValueError("otp_code and challenge_id must be sent together")
     sess = session or requests.Session()
     response = sess.request(
         "POST",
@@ -877,9 +967,15 @@ def signup(
                 "business_name": business_name,
                 "email": email,
                 "business_type": business_type,
+                "city": city,
+                "state": state,
                 "website": website,
                 "phone_forward_to": phone_forward_to,
+                "api_key_scopes": api_key_scopes,
+                "activation_mode": activation_mode,
                 "plan_id": plan_id,
+                "otp_code": otp_code,
+                "challenge_id": challenge_id,
             }
         ),
         headers={"Content-Type": "application/json"},

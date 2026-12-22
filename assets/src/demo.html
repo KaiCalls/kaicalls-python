@@ -1,0 +1,35 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="styles.css">
+<style>
+.card{width:1100px;background:var(--panel)}
+.code{background:#0B1220;color:#DDE3EC;padding:38px 44px 40px;font-size:25px;line-height:1.62;white-space:pre}
+.code .k{color:#8FB2F6}.code .s{color:#9BE0B4}.code .f{color:#fff;font-weight:600}.code .p{color:#8690A0}
+.steps{display:flex;border-bottom:1px solid var(--border);background:var(--bg)}
+.step{flex:1;padding:24px 30px 24px 44px;font-size:23px;font-weight:600;display:flex;gap:14px;align-items:center}
+.step+.step{border-left:1px solid var(--border);padding-left:30px}
+.step svg{width:26px;height:26px;stroke:var(--blue);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.res{padding:36px 44px 42px;display:flex;gap:28px}
+.res img{width:92px;height:92px;border-radius:50%;background:#DCE7FB;object-fit:cover;object-position:50% 0;flex:none}
+html.dark .res img{background:#243352}
+.lbl{font-size:19px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--blue-ink);margin-bottom:12px}
+.res p{font-family:'Space Grotesk';font-weight:500;font-size:34px;line-height:1.32;letter-spacing:-.012em}
+.res b{font-weight:700}
+</style></head><body>
+<div class="card">
+<div class="code mono">call = kai.calls.<span class="f">create</span>(
+    agent_id=agent_id,
+    to=dealer_number,
+    context=<span class="s">"Price of a synthetic oil change for a 2021 RAV4? "
+            "Is an appointment needed?"</span>,
+)
+
+<span class="f">print</span>(kai.calls.<span class="f">wait</span>(call.id).summary)</div>
+<div class="steps">
+  <div class="step"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg>Kai calls the dealer</div>
+  <div class="step"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>81 seconds on the line</div>
+  <div class="step"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7.5"/></svg>You get the answer</div>
+</div>
+<div class="res"><img src="../kai-icon-transparent.png"><div>
+  <div class="lbl">What the dealer told Kai</div>
+  <p><b>$89.95 plus tax.</b> Appointments are recommended, and same-day is available.</p>
+</div></div>
+</div></body></html>

@@ -4,13 +4,13 @@ build-backend = "hatchling.build"
 
 [project]
 name = "kaicalls"
-version = "0.1.0"
-description = "Official KaiCalls SDK — give your AI agent a phone. Outbound calls, agents, leads, SMS, transcripts, and webhooks."
+version = "0.5.0"
+description = "Give your code a phone. Kai calls a business, asks your question and returns the answer. Includes tools for LangChain, OpenAI Agents and CrewAI."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
 authors = [{ name = "KaiCalls", email = "support@kaicalls.com" }]
-keywords = ["kaicalls", "voice", "ai", "phone", "calls", "sms", "receptionist"]
+keywords = ["kaicalls", "phone", "phone-calls", "calls", "telephony", "voice", "sms", "ai-agents", "agent-tools", "langchain", "langgraph", "openai-agents", "crewai"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",
@@ -20,15 +20,23 @@ classifiers = [
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
   "Topic :: Communications :: Telephony",
   "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 dependencies = ["requests>=2.25"]
 
+[project.optional-dependencies]
+langchain = ["langchain-core>=1.0"]
+openai-agents = ["openai-agents>=0.8"]
+crewai = ["crewai>=1.0"]
+
 [project.urls]
 Homepage = "https://www.kaicalls.com"
 Documentation = "https://www.kaicalls.com/docs/api"
+Quickstart = "https://www.kaicalls.com/docs/api/quickstart"
 Repository = "https://github.com/KaiCalls/kaicalls-python"
+Issues = "https://github.com/KaiCalls/kaicalls-python/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["kaicalls"]
