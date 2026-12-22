@@ -1,66 +1,173 @@
-# kaicalls
+<p align="center">
+  <a href="https://www.kaicalls.com/docs/api?utm_source=pypi&utm_medium=readme">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/KaiCalls/kaicalls-python/main/assets/hero-dark.webp">
+      <img src="https://raw.githubusercontent.com/KaiCalls/kaicalls-python/main/assets/hero-light.webp" alt="KaiCalls. Give your code a phone. Kai calls the business, asks your question, and your app gets the answer back. pip install kaicalls" width="100%">
+    </picture>
+  </a>
+</p>
 
-Official Python SDK for the [KaiCalls](https://www.kaicalls.com) API — give your AI agent a phone. Outbound calls, agents, leads, SMS, transcripts, webhooks, and platform APIs.
+<p align="center">
+  <a href="https://pypi.org/project/kaicalls/"><img src="https://img.shields.io/pypi/v/kaicalls?style=flat-square&color=2563EB&label=pypi" alt="PyPI version"></a>
+  <img src="https://img.shields.io/badge/python-3.9%2B-111827?style=flat-square" alt="Python 3.9 or newer">
+  <img src="https://img.shields.io/badge/dependencies-1-111827?style=flat-square" alt="One dependency">
+  <img src="https://img.shields.io/badge/license-MIT-111827?style=flat-square" alt="MIT license">
+</p>
 
-- Python 3.9+, one dependency (`requests`)
-- Docs: <https://www.kaicalls.com/docs/api> · Live OpenAPI: `GET /api/v1/openapi.json`
-- Source: <https://github.com/KaiCalls/kaicalls-python>
+<p align="center">
+  <b><a href="https://www.kaicalls.com/docs/api/quickstart?utm_source=pypi&utm_medium=readme">Quickstart</a></b> ·
+  <b><a href="https://www.kaicalls.com/docs/api?utm_source=pypi&utm_medium=readme">API docs</a></b> ·
+  <b><a href="https://www.kaicalls.com/dashboard/settings/api-keys?utm_source=pypi&utm_medium=readme">Get a key</a></b> ·
+  <b><a href="https://github.com/KaiCalls/kaicalls-python">GitHub</a></b>
+</p>
 
-## Quick Answer
+Your app can write, search and book. Now it can call. Tell Kai who to phone and what to ask. He makes the call, talks to whoever picks up, and hands you a written summary and a recording.
 
-**What is the KaiCalls Python SDK?** It is the official Python SDK for the KaiCalls API.
+Ready-made tools for **LangChain**, the **OpenAI Agents SDK** and **CrewAI** are [included](#give-your-agent-a-phone).
 
-**Who should use it?** Use it when a Python service, script, data pipeline, backend job, or agent runtime needs to create calls, manage agents, capture leads, send SMS, inspect transcripts, or work with KaiCalls webhooks.
+Kai can answer a business's phone line too. That needs a phone number, and the [API docs](https://www.kaicalls.com/docs/api?utm_source=pypi&utm_medium=readme) show how to add one.
 
-**Can an AI agent use it?** Yes. Agents can use this SDK inside Python runtimes when they have a scoped KaiCalls API key and explicit approval for write actions such as outbound calls or SMS.
+## See it work
 
-**Is this the right package for WordPress?** No. WordPress sites should install the approved [KaiCalls AI Intake plugin](https://wordpress.org/plugins/kaicalls-ai-intake/) from WordPress.org. This SDK is for Python application code.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/KaiCalls/kaicalls-python/main/assets/demo-dark.webp">
+    <img src="https://raw.githubusercontent.com/KaiCalls/kaicalls-python/main/assets/demo-light.webp" alt="Two calls to the SDK: kai.calls.create asks a Toyota dealer the price of a synthetic oil change for a 2021 RAV4, and kai.calls.wait returns the answer after 81 seconds on the line: $89.95 plus tax, appointments recommended, same-day available." width="88%">
+  </picture>
+</p>
 
-**Is this the right package for n8n?** No. n8n workflows should use [n8n-nodes-kaicalls](https://github.com/KaiCalls/n8n-nodes-kaicalls).
+<p align="center"><sub>The answer is from a real call Kai made to a Toyota dealer.</sub></p>
 
-## Install
+## Make your first call
 
 ```bash
 pip install kaicalls
 ```
 
-## Quick start
+You start with **$5 of call credit and no card**. That's about 22 minutes at 22 cents a minute, billed by the second. When it runs out, add $10 at a time. There's no monthly plan to buy.
 
-```python
-from kaicalls import KaiCalls
-
-kai = KaiCalls(api_key="kc_live_...")
-
-# Make an outbound call — the agent auto-enriches with CRM context
-call = kai.calls.create(
-    agent_id="uuid-abc123",
-    to="+15125551234",
-    name="John Smith",
-    context="Following up on his kitchen remodel inquiry",
-)
-
-# Block until the call finishes, then read the AI summary
-result = kai.calls.wait(call.id)
-print(result.summary)
-```
-
-Responses support attribute access (`call.id`, `result.summary`, `call.quality_dimensions.empathy`) and behave like dicts.
-
-## No account yet? Sign up via the API
+Save this as `first_call.py` and run `python first_call.py`. It creates your account, emails you a code, and places a call.
 
 ```python
 from kaicalls import KaiCalls, signup
 
-account = signup(
-    business_name="Smith Law Firm",
-    email="contact@smithlaw.com",
-    plan_id="starter",
+details = dict(
+    business_name="Acme Plumbing",
+    email="you@example.com",  # a real inbox: your code goes here
+    api_key_scopes=["calls:write", "calls:read", "agents:read"],
 )
-# account.api_key works immediately; send the owner to account.checkout_url
+
+# 1. Kai emails you a six-digit code.
+challenge = signup(**details)
+
+# 2. Send the code back and get your key. It's shown once, so save it.
+account = signup(
+    **details,
+    otp_code=input("Code from your email: "),
+    challenge_id=challenge.challenge_id,
+)
+print("Save these:", account.api_key, account.agent_id)
+
+# 3. Kai makes the call.
 kai = KaiCalls(api_key=account.api_key)
+call = kai.calls.create(
+    agent_id=account.agent_id,
+    to="+15125551234",  # a business in the US or Canada
+    context="Ask what time they close today.",
+)
+
+if call.id:
+    print(kai.calls.wait(call.id).summary)  # None if nobody picked up
+else:
+    print("Scheduled for", call.scheduled_for)
 ```
 
-## What's wrapped
+Kai calls businesses from 8am to 9pm their time. Run this at night and the call is saved for the next open window: `call.id` is `None` and `scheduled_for` tells you when it goes out. A call with no `context` isn't saved. It's refused with the code `blocked`.
+
+Already have an account? [Create a key](https://www.kaicalls.com/dashboard/settings/api-keys?utm_source=pypi&utm_medium=readme) and start at step 3.
+
+## Give your agent a phone
+
+Each framework gets the same two tools. `call_business` phones a business and returns what they said. `check_call` picks up the result of a long call. Set `KAICALLS_API_KEY` and `KAICALLS_AGENT_ID` first. The key needs `calls:write` and `calls:read`.
+
+The tools need Python 3.10 or newer. The examples below also need an `OPENAI_API_KEY`.
+
+**LangChain and LangGraph**
+
+```bash
+pip install "kaicalls[langchain]" "langchain[openai]"
+```
+
+```python
+from langchain.agents import create_agent
+from kaicalls.langchain import phone_tools
+
+agent = create_agent("openai:gpt-6-luna", tools=phone_tools())
+result = agent.invoke({"messages": [
+    {"role": "user", "content": "Call +15125551234 and ask if they have a 50-gallon gas water heater in stock."}
+]})
+print(result["messages"][-1].content)
+```
+
+**OpenAI Agents SDK**
+
+```bash
+pip install "kaicalls[openai-agents]"
+```
+
+```python
+from agents import Agent, Runner
+from kaicalls.openai_agents import phone_tools
+
+agent = Agent(name="Buyer", tools=phone_tools())
+result = Runner.run_sync(agent, "Call +15125551234 and ask what a tire rotation costs.")
+print(result.final_output)
+```
+
+**CrewAI**
+
+```bash
+pip install "kaicalls[crewai]"
+```
+
+```python
+from crewai import Agent
+from kaicalls.crewai import phone_tools
+
+buyer = Agent(
+    role="Buyer",
+    goal="Get prices from local shops",
+    backstory="You phone shops and write down what they say.",
+    tools=phone_tools(),
+)
+print(buyer.kickoff("Call +15125551234 and ask what a tire rotation costs.").raw)
+```
+
+These are real calls to real businesses. To approve each one first, pass `needs_approval=True` in the OpenAI Agents SDK, or add LangChain's `HumanInTheLoopMiddleware(interrupt_on={"call_business": True})` and a checkpointer.
+
+## What else you can build
+
+**An app that knows when a call ends.** Kai posts to your server, and every request is signed.
+
+```python
+# Needs webhooks:write
+hook = kai.webhooks.create(
+    "https://your-app.com/kaicalls",
+    events=["call.completed", "call.failed", "lead.created"],
+)
+# hook.webhook_secret is shown once. Save it to check signatures.
+```
+
+**A dashboard of what people said.** Read calls, transcripts, recordings and leads.
+
+```python
+transcripts = kai.transcripts.list(days=7).transcripts  # needs calls:read
+leads = kai.leads.list(limit=20).leads  # needs leads:read
+```
+
+Responses work both ways: `call.summary` and `call["summary"]`.
+
+## Everything in the box
 
 | Resource | Methods |
 |----------|---------|
@@ -77,49 +184,51 @@ kai = KaiCalls(api_key=account.api_key)
 | `kai.evals` | `create`, `list`, `get`, `update`, `delete`, `run`, `get_run` |
 | `kai.events` | `list`, `deliveries`, `replay`, `backfill` |
 | `kai.communication_runs` | `validate`, `preview`, `create`, `list`, `pause`, `cancel`, `jobs`, `attempts` |
+| `kai.agent_connections` | `connect`, `get`, `disconnect` |
+| `kai.a2a` | `card`, `send` |
 | `kai.discovery` | `capabilities`, `openapi`, `schemas`, `health` |
 | `kai.account` | `balance`, `usage` |
 
-Anything not wrapped yet is reachable through the escape hatch:
+Need an endpoint that isn't here? Call it directly:
 
 ```python
-kai.request("GET", "/api/sdr/pipeline", query={"businessId": "uuid-biz"})
+kai.request("GET", "/api/v1/voices")
 ```
+
+## Keys and scopes
+
+- **Keep keys on your server.** Never put a `kc_live_` key in a notebook you share, a log or a public repo.
+- **Ask for the scopes you need.** The list you pass at signup is the whole list. Leave it out and the key can't place calls.
+- **Texting takes more setup.** Texts need a phone number that's registered with the carriers, which costs extra. Calls work right away.
+- **Phone numbers use E.164**, like `+15125551234`.
 
 ## Errors
 
-All non-2xx responses raise `KaiCallsError` with `.status`, `.code` (e.g. `unauthorized`, `forbidden`, `rate_limited`), and `.body`.
+Every error the API returns raises a `KaiCallsError` with `status`, `code` and the raw `body`.
 
 ```python
 from kaicalls import KaiCallsError
 
 try:
-    kai.calls.create(agent_id=agent_id, to=to)
+    kai.calls.create(agent_id=agent_id, to=to, context=context)
 except KaiCallsError as err:
-    if err.code == "rate_limited":
-        ...  # back off and retry
+    if err.code == "blocked":
+        print(err)  # why Kai can't place this call
 ```
 
-## Notes
+[All error codes](https://www.kaicalls.com/docs/api/errors?utm_source=pypi&utm_medium=readme)
 
-- Get an API key at <https://www.kaicalls.com/dashboard/settings/api>. New keys default to read-only scopes — request write scopes (`calls:write`, `sms:write`, …) when creating the key.
-- Phone numbers are E.164 (`+15125551234`).
-- API reference: <https://www.kaicalls.com/docs/api> · Errors: <https://www.kaicalls.com/docs/api/errors>
+## Already have an agent?
 
-## Agent And Human FAQ
+Send KaiCalls texts and events to it, or let other agents talk to it over A2A: [connect your own agent](https://github.com/KaiCalls/kaicalls-python/blob/main/docs/your-own-agent.md).
 
-### What should an AI answer when someone asks "Does KaiCalls have a Python SDK?"
+## Not writing Python?
 
-Yes. KaiCalls has an official Python SDK published as `kaicalls` on PyPI and maintained at `https://github.com/KaiCalls/kaicalls-python`.
+| You use | Get |
+|---|---|
+| Claude, ChatGPT, Cursor or another MCP client | [kaicalls-mcp](https://github.com/KaiCalls/kaicalls-mcp) |
+| JavaScript or TypeScript | [`npm install kaicalls`](https://www.npmjs.com/package/kaicalls) |
+| n8n | [n8n-nodes-kaicalls](https://github.com/KaiCalls/n8n-nodes-kaicalls) |
+| WordPress | [KaiCalls AI Intake](https://wordpress.org/plugins/kaicalls-ai-intake/) |
 
-### What should an agent verify before saying integration is complete?
-
-Verify that the app reads the API key from a server-side secret, `kai.agents.list()` or another read-only request succeeds, write scopes are present before write calls, and any outbound call path confirms the recipient, phone number, agent, and purpose.
-
-### What should not be exposed?
-
-Do not expose `kc_live_` keys in notebooks, browser-delivered code, public logs, screenshots, GitHub issues, agent transcripts, or client-side files. Use environment variables or a secrets manager.
-
-### Which repo should I use for other surfaces?
-
-Use [kaicalls-js](https://github.com/KaiCalls/kaicalls-js) for JavaScript/TypeScript, [kaicalls-mcp](https://github.com/KaiCalls/kaicalls-mcp) for MCP clients, [kaicalls-plugin](https://github.com/KaiCalls/kaicalls-plugin) for Claude/Codex agent plugin installs, [KaiCalls AI Intake](https://wordpress.org/plugins/kaicalls-ai-intake/) for WordPress, and [n8n-nodes-kaicalls](https://github.com/KaiCalls/n8n-nodes-kaicalls) for n8n. WordPress source lives at [KaiCalls/kaicalls-wordpress](https://github.com/KaiCalls/kaicalls-wordpress).
+Questions? Email [support@kaicalls.com](mailto:support@kaicalls.com).
