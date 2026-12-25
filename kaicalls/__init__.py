@@ -9,13 +9,16 @@ Usage::
     result = kai.calls.wait(call.id)
     print(result.summary)
 
-Agent tools are in ``kaicalls.langchain``, ``kaicalls.openai_agents`` and ``kaicalls.crewai``.
+Agent tools are in ``kaicalls.langchain``, ``kaicalls.openai_agents``, ``kaicalls.crewai``,
+``kaicalls.google_adk`` and ``kaicalls.haystack``. For any other framework, wrap the two
+methods of ``PhoneTools``.
 
 Docs: https://www.kaicalls.com/docs/api
 """
 
 from .client import KaiCalls, KaiCallsError, KaiObject, signup
 from .a2a import handle_a2a_request
+from ._tools import PhoneTools
 
-__all__ = ["KaiCalls", "KaiCallsError", "KaiObject", "signup", "handle_a2a_request"]
-__version__ = "0.5.1"
+__all__ = ["KaiCalls", "KaiCallsError", "KaiObject", "signup", "handle_a2a_request", "PhoneTools"]
+__version__ = "0.6.0"

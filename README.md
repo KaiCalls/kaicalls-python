@@ -23,7 +23,7 @@
 
 Your app can write, search and book. Now it can call. Tell Kai who to phone and what to ask. He makes the call, talks to whoever picks up, and hands you a written summary and a recording.
 
-Ready-made tools for **LangChain**, the **OpenAI Agents SDK** and **CrewAI** are [included](#give-your-agent-a-phone).
+Ready-made tools for **LangChain**, the **OpenAI Agents SDK**, **CrewAI**, **Google ADK** and **Haystack** are [included](#give-your-agent-a-phone).
 
 Kai can answer a business's phone line too. That needs a phone number, and the [API docs](https://www.kaicalls.com/docs/api?utm_source=pypi&utm_medium=readme) show how to add one.
 
@@ -90,7 +90,7 @@ Already have an account? [Create a key](https://www.kaicalls.com/dashboard/setti
 
 Each framework gets the same two tools. `call_business` phones a business and returns what they said. `check_call` picks up the result of a long call. Set `KAICALLS_API_KEY` and `KAICALLS_AGENT_ID` first. The key needs `calls:write` and `calls:read`.
 
-The tools need Python 3.10 or newer. The examples below also need an `OPENAI_API_KEY`.
+The tools need Python 3.10 or newer. The examples below also need an `OPENAI_API_KEY`, or a `GOOGLE_API_KEY` for Google ADK.
 
 **LangChain and LangGraph**
 
@@ -143,7 +143,61 @@ buyer = Agent(
 print(buyer.kickoff("Call +15125551234 and ask what a tire rotation costs.").raw)
 ```
 
-These are real calls to real businesses. To approve each one first, pass `needs_approval=True` in the OpenAI Agents SDK, or add LangChain's `HumanInTheLoopMiddleware(interrupt_on={"call_business": True})` and a checkpointer.
+**Google ADK**
+
+```bash
+pip install "kaicalls[google-adk]"
+```
+
+```python
+from google.adk.agents import Agent
+from kaicalls.google_adk import phone_tools
+
+root_agent = Agent(
+    model="gemini-flash-latest",
+    name="buyer",
+    instruction="Phone businesses to get answers. Report what they said.",
+    tools=phone_tools(),
+)
+```
+
+Save it as `agent.py` in a folder named `buyer` and start it with `adk run buyer`.
+
+**Haystack**
+
+```bash
+pip install "kaicalls[haystack]"
+```
+
+```python
+from haystack.components.agents import Agent
+from haystack.components.generators.chat import OpenAIChatGenerator
+from haystack.dataclasses import ChatMessage
+from kaicalls.haystack import KaiCallsToolset
+
+agent = Agent(chat_generator=OpenAIChatGenerator(), tools=KaiCallsToolset())
+result = agent.run(messages=[
+    ChatMessage.from_user("Call +15125551234 and ask what a tire rotation costs.")
+])
+print(result["last_message"].text)
+```
+
+To load a saved pipeline that uses the toolset, tell Haystack to trust it: `Pipeline.loads(text, allowed_modules=["kaicalls.*"])`.
+
+**Another framework**
+
+```python
+from kaicalls import PhoneTools
+
+phone = PhoneTools()  # phone.call_business and phone.check_call are plain functions
+```
+
+These are real calls to real businesses. To approve each one first:
+
+- **OpenAI Agents SDK:** `phone_tools(needs_approval=True)`
+- **Google ADK:** `phone_tools(require_confirmation=True)`
+- **LangChain:** `HumanInTheLoopMiddleware(interrupt_on={"call_business": True})` and a checkpointer
+- **Haystack:** a [`ConfirmationHook`](https://docs.haystack.deepset.ai/docs/human-in-the-loop) on `call_business`
 
 ## What else you can build
 
