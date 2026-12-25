@@ -4,13 +4,13 @@ build-backend = "hatchling.build"
 
 [project]
 name = "kaicalls"
-version = "0.5.1"
-description = "Give your code a phone. Kai calls a business, asks your question and returns the answer. Includes tools for LangChain, OpenAI Agents and CrewAI."
+version = "0.6.0"
+description = "Give your code a phone. Kai calls a business, asks your question and returns the answer. Includes tools for LangChain, OpenAI Agents, CrewAI, Google ADK and Haystack."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
 authors = [{ name = "KaiCalls", email = "support@kaicalls.com" }]
-keywords = ["kaicalls", "phone", "phone-calls", "calls", "telephony", "voice", "sms", "ai-agents", "agent-tools", "langchain", "langgraph", "openai-agents", "crewai"]
+keywords = ["kaicalls", "phone", "phone-calls", "calls", "telephony", "voice", "sms", "ai-agents", "agent-tools", "langchain", "langgraph", "openai-agents", "crewai", "google-adk", "haystack"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",
@@ -30,6 +30,8 @@ dependencies = ["requests>=2.25"]
 langchain = ["langchain-core>=1.0"]
 openai-agents = ["openai-agents>=0.8"]
 crewai = ["crewai>=1.0"]
+google-adk = ["google-adk>=1.14"]
+haystack = ["haystack-ai>=3.0"]
 
 [project.urls]
 Homepage = "https://www.kaicalls.com"

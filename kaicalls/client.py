@@ -7,6 +7,7 @@ Thin typed wrapper over the KaiCalls public REST API
 
 from __future__ import annotations
 
+import re
 import time
 from typing import Any, Dict, Iterable, List, Optional, Union
 
@@ -72,6 +73,11 @@ class _Http:
     ):
         if not api_key:
             raise ValueError("KaiCalls: api_key is required (kc_live_...)")
+        # A key read from a file often ends in a newline. requests would refuse that
+        # header with an error that prints the key, so clean it here.
+        api_key = api_key.strip()
+        if not re.fullmatch(r"[!-~]+", api_key):
+            raise ValueError("KaiCalls: api_key has characters that a key cannot contain")
         self.api_key = api_key
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
@@ -266,7 +272,7 @@ class _Agents:
 
         Supported fields include: name, inbound_prompt, outbound_prompt,
         sms_prompt, first_message, outbound_first_message, outbound_llm,
-        sms_llm, voice, model, metadata, max_duration, vapi_config,
+        sms_llm, voice, model, metadata, max_duration,
         transfer_enabled, transfer_phone_number.
         """
         return self._http.request(
